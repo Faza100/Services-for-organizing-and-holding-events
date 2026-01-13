@@ -43,7 +43,6 @@ public class NotificationService {
 
     @Transactional
     public void markAsRead(List<Long> notificationIds) {
-
         if (notificationIds == null || notificationIds.isEmpty()) {
             log.info("No notification IDs provided");
             return;
@@ -52,23 +51,19 @@ public class NotificationService {
         Long userId = getCurrentUserId();
         log.info("Current user ID: {}", userId);
 
-        List<Notification> userNotifications = getUsersUnreadNotifications(userId);
+        List<NotificationEntity> userNotifications = notificationRepository
+                .findByOwnerIdAndIsReadFalse(userId);
+
         log.debug("User has {} unread notifications", userNotifications.size());
 
-        List<Notification> notificationsToUpdate = userNotifications.stream()
+        List<NotificationEntity> notificationsToUpdate = userNotifications.stream()
                 .filter(notification -> notificationIds.contains(notification.getId()))
                 .toList();
+
         log.debug("Found {} notifications to mark as read", notificationsToUpdate.size());
 
-        for (Notification notification : notificationsToUpdate) {
-            notification.setIsRead(true);
-        }
+        notificationsToUpdate.forEach(notification -> notification.setIsRead(true));
 
-        List<NotificationEntity> notificationsEntitys = notificationsToUpdate.stream()
-                .map(notificationMapper::toEntity)
-                .toList();
-
-        notificationRepository.saveAll(notificationsEntitys);
         log.info("Successfully marked {} notifications as read for user {}",
                 notificationsToUpdate.size(), userId);
     }
